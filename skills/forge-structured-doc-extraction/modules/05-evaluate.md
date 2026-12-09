@@ -22,7 +22,7 @@ Confidence tells you where the model was unsure, not whether it was right. Repor
 
 ## 2. Labels
 
-- **The user has labels:** convert them to JSON Lines in `<workdir>/ground_truth.jsonl`, one document per line: `{"file_name": "...", "doc_type": "...", "fields": {...}}`. `fields` uses the type's schema shape, with nested objects and arrays. For packets, add `"page"`: the 1-based number of any page in that sub-document.
+- **The user has labels:** convert them to JSON Lines in `<workdir>/ground_truth.jsonl`, one document per line: `{"file_name": "...", "doc_type": "...", "fields": {...}}`. `fields` uses the type's schema shape, with nested objects and arrays. For packets, add `"page"`: the 1-based number of any page in that sub-document. A label may also carry `"provenance"` (`gold`, `silver`, or `bootstrapped`) to say where it came from; evaluation ignores it for now.
 - **No labels:** offer to label 10–20 documents per type with the user. Start each record from the extracted values, and have the user correct them; don't let them copy values unread. Without labels, stop after step 1, and report that accuracy is unmeasured.
 - **Leave a field out when it isn't labeled. Set it to `null` when the document truly lacks it.** Only labeled fields are scored, so partial labels are fine.
 
