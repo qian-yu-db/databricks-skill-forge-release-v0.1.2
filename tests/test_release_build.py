@@ -86,7 +86,7 @@ def test_checkout_installers_are_unstamped():
     assert re.search(r'(?m)^FORGE_VERSION = ""', (ROOT / "install_genie_code.py").read_text())
 
 
-@pytest.mark.parametrize("tag", ["0.1.0", "v0.1", "v01.2.3", "v0.1.0-rc1", "v9.9.9"])
+@pytest.mark.parametrize("tag", ["0.1.0", "v0.1", "v01.2.3", "v0.1.0-rc1", "v9.9.9", "v0.1.3-", "v0.1.3-a..b"])
 def test_rejects_bad_or_mismatched_tags(tag: str):
     with pytest.raises(SystemExit):
         tool.check_tag(tag)
@@ -136,3 +136,14 @@ def test_powershell_installer_is_ascii():
     # a UTF-8 box-drawing character there decodes to a curly quote, which PowerShell treats as a string quote.
     text = (ROOT / "install.ps1").read_text(encoding="utf-8")
     assert all(ord(c) < 128 for c in text), sorted({c for c in text if ord(c) > 127})
+
+
+def test_accepts_prerelease_tags(repo_copy: Path, tmp_path: Path):
+    (repo_copy / "VERSION").write_text("0.1.3-factory.1\n")
+    sums = tool.build("v0.1.3-factory.1", tmp_path, repo_copy)
+    assert "forge-skills-v0.1.3-factory.1.tar.gz" in sums
+    assert 'FORGE_VERSION="v0.1.3-factory.1"' in (tmp_path / "install.sh").read_text()
+
+
+def test_release_workflow_marks_prereleases():
+    assert "--prerelease" in (ROOT / ".github" / "workflows" / "release.yml").read_text()

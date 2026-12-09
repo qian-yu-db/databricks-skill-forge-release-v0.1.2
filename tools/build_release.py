@@ -23,7 +23,7 @@ import tarfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-TAG_RE = re.compile(r"^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$")
+TAG_RE = re.compile(r"^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$")  # semver, optional pre-release
 SKIP = {"__pycache__", ".ruff_cache", ".pytest_cache", ".DS_Store"}
 ARCHIVE_ROOT = "forge-skills"
 MTIME = 315532800  # 1980-01-01: fixed, and recent enough that no tar warns about it
