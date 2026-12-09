@@ -4,8 +4,8 @@ name: forge-structured-doc-extraction
 version: 0.4.0
 owner: "@databricks-field/genai-ucs"        # drift issues are assigned here
 dbs_release: dbs-2026.10                    # Forge base release; not published yet, so `upstream` is the working pin
-upstream: databricks/databricks-agent-skills@v0.2.34   # written against this tag (2026-10-23); not yet certified in a workspace
-upstream_min: v0.2.27                       # oldest tag with every cited base skill and reference file
+upstream: databricks/databricks-agent-skills@v0.2.47   # mlflow-evaluation references updated to its 0.2.0 layout (2026-12-09); not yet certified in a workspace
+upstream_min: v0.2.47                       # oldest tag with every cited base skill and reference file
 inputs:
   required: [volume_path, review_app]       # review_app: module 00 always asks; there's no default
   optional: [profile, target_schema, name, layout, document_types, provided_schema, split_pages, review_threshold,
@@ -92,7 +92,7 @@ modules:
     scripts: [scripts/evaluate.py]
     base_skills:
       - name: databricks-mlflow-evaluation
-        version: 0.1.0
+        version: 0.2.0
         uses: [is_correct judge, experiment logging]
     external:
       - name: mlflow

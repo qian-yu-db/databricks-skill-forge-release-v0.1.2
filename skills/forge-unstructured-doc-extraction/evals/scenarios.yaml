@@ -9,7 +9,7 @@ defaults:
     entry: forge                             # each run starts as `/forge <scenario description>`; routing evals are in skills/forge/evals/routing.yaml
     auto_approve_cost_gates: sandbox_only    # never auto-approve outside the certification workspace
     teardown: [index, endpoint_if_created, job, tables, page_images_volume]
-    upstream_versions: [v0.2.27, latest]     # databricks-agent-skills installed next to the skill: ucs.yaml upstream_min, and the newest tag
+    upstream_versions: [v0.2.47, latest]     # databricks-agent-skills installed next to the skill: ucs.yaml upstream_min, and the newest tag
   thresholds:                                # same floors as scripts/evaluate.py THRESHOLDS
     doc_hit_rate: 0.9
     page_hit_rate: 0.8

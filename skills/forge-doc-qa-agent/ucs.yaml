@@ -4,8 +4,8 @@ name: forge-doc-qa-agent
 version: 0.4.0
 owner: "@databricks-field/genai-ucs"        # drift issues are assigned here
 dbs_release: dbs-2026.10                    # Forge base release; not published yet, so `upstream` is the working pin
-upstream: databricks/databricks-agent-skills@v0.2.29   # written and certified against this tag (2026-10-12)
-upstream_min: v0.2.27                       # oldest tag with every cited base skill and reference file
+upstream: databricks/databricks-agent-skills@v0.2.47   # mlflow-evaluation references updated to its 0.2.0 layout (2026-12-09); not yet certified in a workspace
+upstream_min: v0.2.47                       # oldest tag with every cited base skill and reference file
 inputs:
   required: []                              # the volume_path is forge-unstructured-doc-extraction's input, when it runs first
   optional: [index_state, name, chat_model, eval_set]
@@ -74,7 +74,7 @@ modules:
     scripts: [scripts/evaluate.py]
     base_skills:
       - name: databricks-mlflow-evaluation
-        version: 0.1.0
+        version: 0.2.0
         uses: [mlflow.genai.evaluate, built-in scorers, Guidelines, local predict_fn, trace ingestion]
 
 # Capabilities this skill needs but the pinned base release doesn't cover, or covers with stale facts.
