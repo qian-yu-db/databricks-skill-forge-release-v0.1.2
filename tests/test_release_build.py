@@ -147,3 +147,17 @@ def test_accepts_prerelease_tags(repo_copy: Path, tmp_path: Path):
 
 def test_release_workflow_marks_prereleases():
     assert "--prerelease" in (ROOT / ".github" / "workflows" / "release.yml").read_text()
+
+
+def test_release_from_a_fork_points_at_the_fork(repo_copy: Path, tmp_path: Path):
+    fork = "someone/forge-fork"
+    tool.build(TAG, tmp_path, repo_copy, repo=fork)
+    assert f'FORGE_GITHUB="{fork}"' in (tmp_path / "install.sh").read_text()
+    assert f"$ForgeGitHub = '{fork}'" in (tmp_path / "install.ps1").read_text()
+    assert f'FORGE_GITHUB = "{fork}"' in (tmp_path / "install_genie_code.py").read_text()
+    assert f"https://github.com/{fork}/releases/download/{TAG}/install.sh" in (tmp_path / "RELEASE_NOTES.md").read_text()
+
+
+def test_default_release_repo_is_upstream(tmp_path: Path):
+    tool.build(TAG, tmp_path)
+    assert f'FORGE_GITHUB="{tool.REPO}"' in (tmp_path / "install.sh").read_text()

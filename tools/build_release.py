@@ -14,6 +14,7 @@ is how a downloaded installer finds and verifies its skills. Maintainer tool; .g
 """
 
 import argparse
+import os
 import gzip
 import hashlib
 import io
@@ -30,13 +31,16 @@ MTIME = 315532800  # 1980-01-01: fixed, and recent enough that no tar warns abou
 # Each installer's stamp lines: (pattern, replacement), each matched exactly once.
 STAMPS = {
     "install.sh": [(r'(?m)^FORGE_VERSION=""', 'FORGE_VERSION="{tag}"'),
+                   (r'(?m)^FORGE_GITHUB="[^"]*"', 'FORGE_GITHUB="{repo}"'),
                    (r'(?m)^FORGE_SKILLS_SHA256=""', 'FORGE_SKILLS_SHA256="{sha}"')],
     "install.ps1": [(r"(?m)^\$ForgeVersion = ''", "$ForgeVersion = '{tag}'"),
+                    (r"(?m)^\$ForgeGitHub = '[^']*'", "$ForgeGitHub = '{repo}'"),
                     (r"(?m)^\$ForgeSkillsSha256 = ''", "$ForgeSkillsSha256 = '{sha}'")],
     "install_genie_code.py": [(r'(?m)^FORGE_VERSION = ""', 'FORGE_VERSION = "{tag}"'),
+                              (r'(?m)^FORGE_GITHUB = "[^"]*"', 'FORGE_GITHUB = "{repo}"'),
                               (r'(?m)^FORGE_SKILLS_SHA256 = ""', 'FORGE_SKILLS_SHA256 = "{sha}"')],
 }
-REPO = "bendoan-db/databricks-skill-forge"
+REPO = "bendoan-db/databricks-skill-forge"  # the default; a release built elsewhere (a fork) stamps its own repo
 
 
 def check_tag(tag: str, root: Path = ROOT) -> None:
@@ -79,9 +83,9 @@ def build_archive(skills_dir: Path) -> bytes:
     return compressed.getvalue()
 
 
-def stamp(text: str, name: str, tag: str, sha: str) -> str:
+def stamp(text: str, name: str, tag: str, sha: str, repo: str = REPO) -> str:
     for pattern, replacement in STAMPS[name]:
-        text, count = re.subn(pattern, replacement.format(tag=tag, sha=sha), text)
+        text, count = re.subn(pattern, replacement.format(tag=tag, sha=sha, repo=repo), text)
         if count != 1:
             raise SystemExit(f"{name}: expected one line matching {pattern!r} to stamp, found {count}")
     return text
@@ -100,8 +104,8 @@ def ai_dev_kit_pin(root: Path = ROOT) -> str:
     return match.group(1) if match else "?"
 
 
-def release_notes(tag: str, skills_dir: Path, root: Path = ROOT) -> str:
-    base = f"https://github.com/{REPO}/releases/download/{tag}"
+def release_notes(tag: str, skills_dir: Path, root: Path = ROOT, repo: str = REPO) -> str:
+    base = f"https://github.com/{repo}/releases/download/{tag}"
     rows = "\n".join(f"| `{name}` | {version} |" for name, version in skill_versions(skills_dir))
     return f"""## Install
 
@@ -132,7 +136,7 @@ skills and the skills below in your Genie Code skills folder.
 """
 
 
-def build(tag: str, out: Path, root: Path = ROOT) -> dict[str, str]:
+def build(tag: str, out: Path, root: Path = ROOT, repo: str = REPO) -> dict[str, str]:
     """Write the release files to out; return {file name: sha256}."""
     check_tag(tag, root)
     skills_dir = root / "skills"
@@ -141,7 +145,7 @@ def build(tag: str, out: Path, root: Path = ROOT) -> dict[str, str]:
     sha = hashlib.sha256(archive).hexdigest()
     files = {f"forge-skills-{tag}.tar.gz": archive}
     for name in STAMPS:
-        files[name] = stamp((root / name).read_text(), name, tag, sha).encode()
+        files[name] = stamp((root / name).read_text(), name, tag, sha, repo).encode()
     sums = {}
     for name, data in files.items():
         (out / name).write_bytes(data)
@@ -149,7 +153,7 @@ def build(tag: str, out: Path, root: Path = ROOT) -> dict[str, str]:
             (out / name).chmod(0o755)
         sums[name] = hashlib.sha256(data).hexdigest()
     (out / "SHA256SUMS").write_text("".join(f"{sums[name]}  {name}\n" for name in sorted(sums)))
-    (out / "RELEASE_NOTES.md").write_text(release_notes(tag, skills_dir, root))
+    (out / "RELEASE_NOTES.md").write_text(release_notes(tag, skills_dir, root, repo))
     return sums
 
 
@@ -157,8 +161,10 @@ def main() -> None:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("tag", help="Release tag, such as v0.1.0; must match VERSION")
     p.add_argument("--out", type=Path, default=ROOT / "dist", help="Output folder (default: dist/)")
+    p.add_argument("--repo", default=os.environ.get("GITHUB_REPOSITORY") or REPO,
+                   help=f"owner/name the release is published from (default: $GITHUB_REPOSITORY, else {REPO})")
     args = p.parse_args()
-    sums = build(args.tag, args.out)
+    sums = build(args.tag, args.out, repo=args.repo)
     for name, sha in sorted(sums.items()):
         print(f"{sha}  {args.out / name}")
 
