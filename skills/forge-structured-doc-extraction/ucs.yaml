@@ -16,7 +16,7 @@ outputs:                                    # what other skills and an upstream 
     - {name: "<prefix>_extracted", grain: "raw ai_extract output per segment", key: [path, segment_id]}
     - {name: "<prefix>_fields", grain: "one row per extracted value", key: [path, segment_id, field]}
     - {name: "<prefix>_<type>", grain: "one typed row per document of that type", key: [path, segment_id]}
-    - {name: "<prefix>_review", grain: "one row per item a person should check (a view)", key: [path, segment_id, field]}
+    - {name: "<prefix>_review", grain: "one row per item a person should check (a view); field is NULL for segment, extraction, and parse problems, segment_id for parse failures", key: [path, segment_id, field, reason]}
   state_keys: [completed, catalog, schema, prefix, experiment]
 shared:                                     # identical in every skill that carries them; tests/test_shared_parse.py checks
   - scripts/parse.py

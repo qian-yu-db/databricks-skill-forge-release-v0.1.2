@@ -198,3 +198,10 @@ def test_outputs_block_shape(skill: str):
     module_text = "\n".join(p.read_text() for p in (SKILLS_DIR / skill).glob("**/*.md"))
     for key in outputs.get("state_keys", []):
         assert f"`{key}`" in module_text or f'"{key}"' in module_text, f"state key {key} isn't in the module text"
+
+
+def test_review_output_key_is_unique():
+    """The review view unions value-, segment-, extraction- and parse-level rows: reason is part of the key."""
+    tables = {t["name"]: t for t in manifest("forge-structured-doc-extraction")["outputs"]["tables"]}
+    assert tables["<prefix>_review"]["key"] == ["path", "segment_id", "field", "reason"]
+    assert "NULL" in tables["<prefix>_review"]["grain"]
