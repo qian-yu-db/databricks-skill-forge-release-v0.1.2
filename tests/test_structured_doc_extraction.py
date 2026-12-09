@@ -543,3 +543,12 @@ def test_manifest_lists_output_tables():
     manifest_md = (SKILLS_DIR.parent / "MANIFEST.md").read_text()
     row = next(line for line in manifest_md.splitlines() if line.startswith(f"| [`{SKILL}`]"))
     assert "**Tables:** `<prefix>_segments`" in row
+
+
+def test_labels_may_carry_provenance():
+    assert "provenance" in (SKILLS_DIR / SKILL / "modules" / "05-evaluate.md").read_text()
+    prediction = {"employee_name": wrapped("Jordan Rivera")}
+    truth = {"file_name": "a.pdf", "doc_type": "paystub", "fields": {"employee_name": "Jordan Rivera"}}
+    plain = evaluate.evaluate([truth], {"a.pdf": [segment(prediction)]}, TYPES)
+    tagged = evaluate.evaluate([{**truth, "provenance": "bootstrapped"}], {"a.pdf": [segment(prediction)]}, TYPES)
+    assert tagged["metrics"] == plain["metrics"]
