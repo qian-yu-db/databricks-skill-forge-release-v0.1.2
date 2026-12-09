@@ -505,3 +505,24 @@ def test_factory_inputs_cli_never_fails(tmp_path: Path):
     (tmp_path / "factory-inputs.json").write_text("not json")
     result = run_script(SKILL, "factory_inputs.py", "--workdir", str(tmp_path))
     assert json.loads(result.stdout)["found"] is True
+
+
+def test_preflight_uses_the_sidecar():
+    text = (SKILLS_DIR / SKILL / "modules" / "00-preflight.md").read_text()
+    assert "factory_inputs.py --workdir" in text and "factory_overrides" in text
+    ucs = yaml.safe_load((SKILLS_DIR / SKILL / "ucs.yaml").read_text())
+    pre = next(m for m in ucs["modules"] if m["id"] == "00-preflight")
+    assert "scripts/factory_inputs.py" in pre["scripts"]
+    assert ucs["version"] == "0.4.0"
+    assert "factory_overrides" in (SKILLS_DIR / SKILL / "SKILL.md").read_text()  # kept on resume
+
+
+def test_render_accepts_factory_keys(tmp_path: Path):
+    plain, linked = tmp_path / "plain", tmp_path / "linked"
+    plain.mkdir(), linked.mkdir()
+    render("--state", str(write_state(plain)))
+    render("--state", str(write_state(linked, factory={"spec": "spec.yaml", "spec_version": "0.1.0"},
+                                      factory_overrides=[{"key": "layout", "given": "packet",
+                                                          "used": "one_per_file", "reason": "sample look"}])))
+    job = lambda d: (d / "loan-docs-extract" / "databricks.yml").read_text()
+    assert job(plain) == job(linked)

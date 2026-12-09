@@ -3,7 +3,7 @@ name: forge-structured-doc-extraction
 description: "Forge use case, normally started by the forge skill: extracts fields, entities, and line items from the documents in a Unity Catalog volume (PDF, DOCX, PPTX, images) into typed Delta tables, with a citation and confidence score for every value: incremental ai_parse_document parsing, ai_classify v2.1 routing for mixed documents and multi-document packets such as loan or claim files, ai_extract v2.1 per document type, a review queue of low-confidence values, an optional review app (Lakebase and AppKit) where people approve or correct them and their decisions are written back to the tables, accuracy scoring against labeled documents in MLflow, and optional word-level bounding boxes from OCR. Use when forge hands off to it, or when the user names this skill."
 compatibility: Requires databricks CLI (>= v1.11.0), Python 3.11+, uv, and the databricks-agent-skills base skills (>= v0.2.27) installed in the same skills directory as this skill. Word-level localization also needs permission to create a classic job cluster. The review app also needs Node.js 20+, pnpm, psql, and a Lakebase Autoscaling project.
 metadata:
-  version: "0.3.0"
+  version: "0.4.0"
   forge_kind: use-case
 ---
 
@@ -105,7 +105,7 @@ The working directory ends up with the state file, the bundle, and (for module 0
 └── <app_name>/          # optional review app (module 07): an AppKit project; render.py copies in the review files
 ```
 
-**Resuming.** If `<workdir>/extraction.json` exists, read it, confirm its values with the user, and rerun module 00's base-skill check (step 2). If it has no `review_app` (it's from before version 0.3.0), ask module 00's review app question. Then start at the first module missing from `completed`, or jump in here:
+**Resuming.** If `<workdir>/extraction.json` exists, read it, confirm its values with the user, and rerun module 00's base-skill check (step 2). Keep `factory` and `factory_overrides` as they are when you rewrite the file. If it has no `review_app` (it's from before version 0.3.0), ask module 00's review app question. Then start at the first module missing from `completed`, or jump in here:
 
 | Situation | Start at |
 |---|---|
