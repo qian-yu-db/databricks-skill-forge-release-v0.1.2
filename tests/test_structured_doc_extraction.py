@@ -552,3 +552,8 @@ def test_labels_may_carry_provenance():
     plain = evaluate.evaluate([truth], {"a.pdf": [segment(prediction)]}, TYPES)
     tagged = evaluate.evaluate([{**truth, "provenance": "bootstrapped"}], {"a.pdf": [segment(prediction)]}, TYPES)
     assert tagged["metrics"] == plain["metrics"]
+
+def test_factory_inputs_runs_under_plain_uv_run(tmp_path: Path):
+    """module 00 runs it with `uv run`, so it must declare its own dependencies (no --with)."""
+    head = (SCRIPTS / "factory_inputs.py").read_text().split('"""', 1)[0]
+    assert "# /// script" in head and "pyyaml" in head
