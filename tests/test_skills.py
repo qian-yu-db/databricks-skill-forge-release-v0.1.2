@@ -205,3 +205,31 @@ def test_review_output_key_is_unique():
     tables = {t["name"]: t for t in manifest("forge-structured-doc-extraction")["outputs"]["tables"]}
     assert tables["<prefix>_review"]["key"] == ["path", "segment_id", "field", "reason"]
     assert "NULL" in tables["<prefix>_review"]["grain"]
+
+
+# The databricks-mlflow-evaluation 0.2.0 layout (databricks-agent-skills 0.2.47): references moved under
+# references/mlflow-evaluation/ and the old CRITICAL-interfaces / GOTCHAS / patterns-* files are gone.
+MLFLOW_EVAL_FILES = [
+    "references/mlflow-evaluation/guide.md",
+    "references/mlflow-evaluation/references/dataset-preparation.md",
+    "references/mlflow-evaluation/references/databricks-online-monitoring.md",
+    "references/mlflow-evaluation/references/troubleshooting.md",
+    "references/mlflow-evaluation/references/scorers.md",
+]
+
+
+@pytest.mark.parametrize("skill", SKILLS)
+def test_mlflow_evaluation_citations_exist_in_its_current_layout(skill: str, tmp_path: Path):
+    base = tmp_path / "databricks-mlflow-evaluation"
+    for rel in MLFLOW_EVAL_FILES:
+        (base / rel).parent.mkdir(parents=True, exist_ok=True)
+        (base / rel).write_text("# stub\n")
+    (base / "SKILL.md").write_text('---\nname: databricks-mlflow-evaluation\nmetadata:\n  version: "0.2.0"\n---\n')
+    text = "\n".join(p.read_text() for p in (SKILLS_DIR / skill / "modules").glob("*.md"))
+    cited = set(re.findall(r"`databricks-mlflow-evaluation`\s+(?:and read\s+)?`(references/[^`#\s]+)", text))
+    cited |= set(re.findall(r"`(references/(?:GOTCHAS|CRITICAL-interfaces|patterns-[a-z-]+)\.md)`", text))
+    assert all((base / rel).is_file() for rel in cited), sorted(rel for rel in cited if not (base / rel).is_file())
+    for module in manifest(skill)["modules"]:
+        for dep in module.get("base_skills", []):
+            if dep["name"] == "databricks-mlflow-evaluation":
+                assert str(dep["version"]) == "0.2.0", module["id"]
