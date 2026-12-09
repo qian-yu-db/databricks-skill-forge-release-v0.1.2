@@ -468,3 +468,61 @@ def test_render_keeps_edited_copies_of_the_job_files(tmp_path: Path):
 
     summary = json.loads(render("--state", str(state), "--force").stdout)
     assert summary["kept_edited"] == [] and "edited in the workspace" not in notebook.read_text()
+
+
+# ---- factory-inputs.json: answers an upstream intake already collected ----------------------
+
+def read_factory_inputs(workdir):
+    return load_script(SKILL, "factory_inputs").read_factory_inputs(workdir, SKILLS_DIR / SKILL)
+
+
+def test_factory_inputs_absent(tmp_path: Path):
+    assert read_factory_inputs(tmp_path) == {"found": False, "factory": None, "inputs": {}, "ignored": [],
+                                             "warnings": []}
+
+
+def test_factory_inputs_keeps_known_inputs_as_given(tmp_path: Path):
+    (tmp_path / "factory-inputs.json").write_text(json.dumps({
+        "factory": {"spec": "spec.yaml", "spec_version": "0.1.0"}, "skill": SKILL,
+        "inputs": {"volume_path": "/Volumes/m/l/f", "review_app": "yes", "layout": "packet", "catalog": "main"}}))
+    out = read_factory_inputs(tmp_path)
+    assert out["found"] and out["factory"] == {"spec": "spec.yaml", "spec_version": "0.1.0"}
+    assert out["inputs"] == {"volume_path": "/Volumes/m/l/f", "review_app": "yes", "layout": "packet"}
+    assert out["ignored"] == [{"key": "catalog", "reason": f"not an input of {SKILL}"}]
+
+
+@pytest.mark.parametrize("body,warning", [
+    ("", "not a JSON object"), ("[1]", "not a JSON object"),
+    ('{"skill": "forge-doc-qa-agent", "inputs": {"name": "x"}}', "forge-doc-qa-agent"),
+])
+def test_factory_inputs_bad_files_are_ignored(tmp_path: Path, body: str, warning: str):
+    (tmp_path / "factory-inputs.json").write_text(body)
+    out = read_factory_inputs(tmp_path)
+    assert out["found"] and out["inputs"] == {} and warning in out["warnings"][0]
+
+
+def test_factory_inputs_cli_never_fails(tmp_path: Path):
+    (tmp_path / "factory-inputs.json").write_text("not json")
+    result = run_script(SKILL, "factory_inputs.py", "--workdir", str(tmp_path))
+    assert json.loads(result.stdout)["found"] is True
+
+
+def test_preflight_uses_the_sidecar():
+    text = (SKILLS_DIR / SKILL / "modules" / "00-preflight.md").read_text()
+    assert "factory_inputs.py --workdir" in text and "factory_overrides" in text
+    ucs = yaml.safe_load((SKILLS_DIR / SKILL / "ucs.yaml").read_text())
+    pre = next(m for m in ucs["modules"] if m["id"] == "00-preflight")
+    assert "scripts/factory_inputs.py" in pre["scripts"]
+    assert ucs["version"] == "0.4.0"
+    assert "factory_overrides" in (SKILLS_DIR / SKILL / "SKILL.md").read_text()  # kept on resume
+
+
+def test_render_accepts_factory_keys(tmp_path: Path):
+    plain, linked = tmp_path / "plain", tmp_path / "linked"
+    plain.mkdir(), linked.mkdir()
+    render("--state", str(write_state(plain)))
+    render("--state", str(write_state(linked, factory={"spec": "spec.yaml", "spec_version": "0.1.0"},
+                                      factory_overrides=[{"key": "layout", "given": "packet",
+                                                          "used": "one_per_file", "reason": "sample look"}])))
+    job = lambda d: (d / "loan-docs-extract" / "databricks.yml").read_text()
+    assert job(plain) == job(linked)

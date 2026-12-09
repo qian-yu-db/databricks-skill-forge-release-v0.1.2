@@ -9,6 +9,14 @@ Resolve the inputs and the layout, confirm the tooling, base skills, and permiss
 
 ## 1. Collect inputs
 
+First check for answers an upstream intake already collected:
+
+```bash
+uv run <skill>/scripts/factory_inputs.py --workdir <workdir>
+```
+
+If it reports `found` with `inputs`, the user already gave those answers: show them in the question below and confirm them instead of asking again. Tell the user about each `warnings` and `ignored` entry, one line each. Every check in this module still runs on those values. When a check or the user changes one of them, use the new value and note `{"key", "given", "used", "reason"}` for it. Without the file, nothing changes.
+
 Ask once, listing every input from the SKILL.md Inputs table with its proposed default. If `forge` started this skill, the user may already have given some of them: confirm those instead of asking again.
 
 In the same question, ask whether they already have an extraction schema: the fields to pull from each kind of document, with their types. Any format works, such as an `ai_extract` schema, a JSON Schema, a Pydantic model, a table definition, or a list of fields and types.
@@ -130,10 +138,11 @@ After the go-ahead, write the resolved values to `<workdir>/extraction.json`:
 }
 ```
 
-With the review app, also write `"review": {"app_name": "<name>-review", "reviewers": ["<user or group>"]}`. Later modules add `description_element_types` and `page_images_path` (01), `classify_instructions` and `document_types` (02–03), `experiment` (05), `ocr_cluster` (06), and `review` (07).
+With the review app, also write `"review": {"app_name": "<name>-review", "reviewers": ["<user or group>"]}`. If step 1 read `factory-inputs.json`, also write `"factory"` (its `factory` object, unchanged) and `"factory_overrides"` (the notes from step 1, or `[]`). Later modules add `description_element_types` and `page_images_path` (01), `classify_instructions` and `document_types` (02–03), `experiment` (05), `ocr_cluster` (06), and `review` (07).
 
 ## Verify
 
+- If `factory-inputs.json` was read, each value it gave was confirmed or is listed in `factory_overrides`, and `extraction.json` has `factory`.
 - Every input is resolved and echoed back. `name` is ≤40 characters and matches `^[a-z0-9-]+$`.
 - The user gave a schema, saved and recorded as `provided_schema`, or listed the fields they need.
 - The user answered the review app question, and `review_app` is `true` or `false`. With `true`, `review.reviewers` names who reviews.

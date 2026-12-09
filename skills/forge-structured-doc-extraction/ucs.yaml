@@ -1,7 +1,7 @@
 # Source of truth for this use-case skill's dependency graph. Drift detection reads it, CI checks it against the module text,
 # and scripts/check_base_skills.py reads base_skills at runtime.
 name: forge-structured-doc-extraction
-version: 0.3.0
+version: 0.4.0
 owner: "@databricks-field/genai-ucs"        # drift issues are assigned here
 dbs_release: dbs-2026.10                    # Forge base release; not published yet, so `upstream` is the working pin
 upstream: databricks/databricks-agent-skills@v0.2.34   # written against this tag (2026-10-23); not yet certified in a workspace
@@ -26,7 +26,7 @@ catalog:                                    # forge's use-case table; tools/buil
 modules:
   - id: 00-preflight
     file: modules/00-preflight.md
-    scripts: [scripts/check_base_skills.py]
+    scripts: [scripts/check_base_skills.py, scripts/factory_inputs.py]
     base_skills:
       - name: databricks-core
         version: 0.1.0
