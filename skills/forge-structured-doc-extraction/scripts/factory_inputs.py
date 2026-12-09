@@ -1,3 +1,7 @@
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["pyyaml>=6"]
+# ///
 """Read answers an upstream intake already collected, from <workdir>/factory-inputs.json.
 
     uv run <skill>/scripts/factory_inputs.py --workdir <workdir>

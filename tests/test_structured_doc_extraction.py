@@ -526,3 +526,9 @@ def test_render_accepts_factory_keys(tmp_path: Path):
                                                           "used": "one_per_file", "reason": "sample look"}])))
     job = lambda d: (d / "loan-docs-extract" / "databricks.yml").read_text()
     assert job(plain) == job(linked)
+
+
+def test_factory_inputs_runs_under_plain_uv_run(tmp_path: Path):
+    """module 00 runs it with `uv run`, so it must declare its own dependencies (no --with)."""
+    head = (SCRIPTS / "factory_inputs.py").read_text().split('"""', 1)[0]
+    assert "# /// script" in head and "pyyaml" in head
