@@ -57,6 +57,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" --title "Forge $GITHUB_REF_NAME" --notes-file dist/RELEASE_NOTES.md \
+          prerelease=""
+          case "$GITHUB_REF_NAME" in *-*) prerelease="--prerelease" ;; esac   # v0.1.3-rc.1: not "latest"
+          gh release create "$GITHUB_REF_NAME" $prerelease --title "Forge $GITHUB_REF_NAME" --notes-file dist/RELEASE_NOTES.md \
             dist/install.sh dist/install.ps1 dist/install_genie_code.py "dist/forge-skills-$GITHUB_REF_NAME.tar.gz" \
             dist/SHA256SUMS
