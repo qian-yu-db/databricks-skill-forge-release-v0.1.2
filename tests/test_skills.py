@@ -185,3 +185,16 @@ def test_notebook_helpers_match_the_shared_parse_stage(skill: str):
             for name, source in functions(script).items():
                 if name in ("notebook_argv", "script_dir"):
                     assert source == reference[name], f"{skill}/{script.name}: {name}() differs from parse.py's; copy it over"
+
+
+@pytest.mark.parametrize("skill", SKILLS)
+def test_outputs_block_shape(skill: str):
+    outputs = manifest(skill).get("outputs")
+    if outputs is None:
+        pytest.skip("no outputs block")
+    assert set(outputs) <= {"tables", "state_keys"} and outputs["tables"]
+    for t in outputs["tables"]:
+        assert set(t) == {"name", "grain", "key"} and t["name"].startswith("<prefix>_") and t["key"], t
+    module_text = "\n".join(p.read_text() for p in (SKILLS_DIR / skill).glob("**/*.md"))
+    for key in outputs.get("state_keys", []):
+        assert f"`{key}`" in module_text or f'"{key}"' in module_text, f"state key {key} isn't in the module text"

@@ -10,6 +10,14 @@ inputs:
   required: [volume_path, review_app]       # review_app: module 00 always asks; there's no default
   optional: [profile, target_schema, name, layout, document_types, provided_schema, split_pages, review_threshold,
              ground_truth, localize]
+outputs:                                    # what other skills and an upstream intake can read after a build
+  tables:
+    - {name: "<prefix>_segments", grain: "one row per document, or per sub-document of a packet", key: [path, segment_id]}
+    - {name: "<prefix>_extracted", grain: "raw ai_extract output per segment", key: [path, segment_id]}
+    - {name: "<prefix>_fields", grain: "one row per extracted value", key: [path, segment_id, field]}
+    - {name: "<prefix>_<type>", grain: "one typed row per document of that type", key: [path, segment_id]}
+    - {name: "<prefix>_review", grain: "one row per item a person should check (a view)", key: [path, segment_id, field]}
+  state_keys: [completed, catalog, schema, prefix, experiment]
 shared:                                     # identical in every skill that carries them; tests/test_shared_parse.py checks
   - scripts/parse.py
   - scripts/parse.sql

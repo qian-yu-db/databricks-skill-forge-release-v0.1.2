@@ -87,9 +87,11 @@ def render_manifest(skills_dir: Path = SKILLS_DIR) -> str:
         given += [f"**Builds on:** `{dep['name']}`, which it runs first if needed" for dep in ucs.get("requires") or []]
         given += [f"**Optional:** {names(inputs.get('optional') or [])}"]
         c = ucs["catalog"]
+        made = f"{cell(c['produces'])}<br>**State file:** `{c['state_file']}`"
+        if tables := (ucs.get("outputs") or {}).get("tables"):
+            made += f"<br>**Tables:** {names([t['name'] for t in tables])}"
         rows.append((f"[`{entry['name']}`](skills/{entry['name']}/SKILL.md)<br>{cell(c['title'])}",
-                     description(skills_dir / entry["name"]), "<br>".join(given),
-                     f"{cell(c['produces'])}<br>**State file:** `{c['state_file']}`"))
+                     description(skills_dir / entry["name"]), "<br>".join(given), made))
     lines = [
         "# Forge skills",
         "",

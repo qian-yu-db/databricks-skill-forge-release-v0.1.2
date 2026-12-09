@@ -526,3 +526,20 @@ def test_render_accepts_factory_keys(tmp_path: Path):
                                                           "used": "one_per_file", "reason": "sample look"}])))
     job = lambda d: (d / "loan-docs-extract" / "databricks.yml").read_text()
     assert job(plain) == job(linked)
+
+
+def test_outputs_match_the_names_extract_py_builds():
+    tables = yaml.safe_load((SKILLS_DIR / SKILL / "ucs.yaml").read_text())["outputs"]["tables"]
+    code = (SCRIPTS / "extract.py").read_text()
+    for t in tables:
+        suffix = t["name"].removeprefix("<prefix>_")
+        if suffix == "<type>":
+            assert "prefix_table(doc_type)" in code
+        else:
+            assert f'table("{suffix}")' in code, f"{t['name']} isn't built by extract.py"
+
+
+def test_manifest_lists_output_tables():
+    manifest_md = (SKILLS_DIR.parent / "MANIFEST.md").read_text()
+    row = next(line for line in manifest_md.splitlines() if line.startswith(f"| [`{SKILL}`]"))
+    assert "**Tables:** `<prefix>_segments`" in row
