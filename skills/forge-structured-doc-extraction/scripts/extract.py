@@ -345,7 +345,10 @@ def input_expr(kind: str, scoped: bool) -> str:
         "'pages', filter(try_cast(parsed:document.pages AS ARRAY<VARIANT>), pg -> array_contains(page_ids, pg:id::INT)), "
         f"'elements', {elements_expr(True)}), "
         "'metadata', variant_get(parsed, '$.metadata', 'VARIANT'), "
-        "'error_status', filter(try_cast(parsed:error_status AS ARRAY<VARIANT>), x -> array_contains(page_ids, x:page_id::INT))"
+        # Keep error_status as a JSON null when the parse had none: to_json drops NULL fields, and ai_extract with
+        # citations or confidence scores rejects a document without the key ("The input content is invalid.").
+        "'error_status', coalesce(CAST(filter(try_cast(parsed:error_status AS ARRAY<VARIANT>), "
+        "x -> array_contains(page_ids, x:page_id::INT)) AS VARIANT), parse_json('null'))"
         ")))"
     )
 

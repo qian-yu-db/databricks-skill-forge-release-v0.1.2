@@ -557,3 +557,12 @@ def test_factory_inputs_runs_under_plain_uv_run(tmp_path: Path):
     """module 00 runs it with `uv run`, so it must declare its own dependencies (no --with)."""
     head = (SCRIPTS / "factory_inputs.py").read_text().split('"""', 1)[0]
     assert "# /// script" in head and "pyyaml" in head
+
+
+def test_packet_segment_documents_always_carry_error_status():
+    # to_json drops NULL fields, and ai_extract with citations or confidence scores rejects a document without an
+    # error_status key ("The input content is invalid."), so a parse without errors must still emit the key (issue #1).
+    expr = extract.input_expr("variant", scoped=True)
+    status = expr[expr.index("'error_status', "):]
+    assert status.startswith("'error_status', coalesce(CAST(filter(try_cast(parsed:error_status AS ARRAY<VARIANT>), ")
+    assert "AS VARIANT), parse_json('null'))" in status
