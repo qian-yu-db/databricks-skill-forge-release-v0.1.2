@@ -1,7 +1,7 @@
 # Source of truth for this use-case skill's dependency graph. Drift detection reads it, CI checks it against the module text,
 # and scripts/check_base_skills.py reads base_skills at runtime.
 name: forge-structured-doc-extraction
-version: 0.4.0
+version: 0.5.0
 owner: "@databricks-field/genai-ucs"        # drift issues are assigned here
 dbs_release: dbs-2026.10                    # Forge base release; not published yet, so `upstream` is the working pin
 upstream: databricks/databricks-agent-skills@v0.2.47   # mlflow-evaluation references updated to its 0.2.0 layout (2026-12-09); not yet certified in a workspace
@@ -9,7 +9,7 @@ upstream_min: v0.2.47                       # oldest tag with every cited base s
 inputs:
   required: [volume_path, review_app]       # review_app: module 00 always asks; there's no default
   optional: [profile, target_schema, name, layout, document_types, provided_schema, split_pages, review_threshold,
-             ground_truth, localize]
+             ground_truth, localize, classify_instructions, prefix, fields_needed]
 outputs:                                    # what other skills and an upstream intake can read after a build
   tables:
     - {name: "<prefix>_segments", grain: "one row per document, or per sub-document of a packet", key: [path, segment_id]}

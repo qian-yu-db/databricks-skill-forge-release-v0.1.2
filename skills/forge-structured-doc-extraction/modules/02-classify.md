@@ -27,13 +27,15 @@ FROM pages ORDER BY rand() LIMIT 20;
 
 **Load:** `databricks-ai-functions` `references/1-task-functions.md`, the `ai_classify` section (labels with descriptions, `instructions`). Use version 2.1, not the version the base skill recommends (see SKILL.md, Base-skill guidance to override).
 
-Propose one document type for each kind the user needs fields from, and show the list to the user. If `provided_schema` defines several kinds of documents, start from those, renamed to fit these rules if needed:
+If `document_types` were given in module 00 (an upstream intake collected them), show them and confirm them instead of proposing new ones. The rules below still apply, and `other` is still added for you. When the user changes a given type, use the new one and add `{"key": "document_types.<type>", "given", "used", "reason"}` to `factory_overrides`. For packets, ask for `pages` on any given type without `pages`.
+
+Otherwise, propose one document type for each kind the user needs fields from, and show the list to the user. If `provided_schema` defines several kinds of documents, start from those, renamed to fit these rules if needed:
 - **Names** are snake_case, at most 40 characters, without `__`. Each becomes a table, `<prefix>_<type>`.
 - **Descriptions** (at most 1,000 characters) say what sets the type apart: the form name or number, the fields printed on it, and how it differs from its nearest neighbor. Example: "A pay stub for one pay period: employer, employee, pay period dates, gross and net pay, year-to-date totals. Not a W-2, which covers a whole tax year."
 - **`other` is added for you.** Pages or documents that match no type (fax covers, separators, boilerplate, unlisted kinds) are labeled `other`, skipped for extraction, and listed in the review queue. Don't define it yourself.
 - **Packets only:** set `"pages": "multi"` on types whose documents span several pages (bank statements, tax returns, appraisals). Consecutive pages of a multi-page type become one sub-document. Every page of a `single` type is its own document, so two pay stubs in a row stay separate.
 
-Write `classify_instructions` as one or two sentences of corpus context, such as "Pages come from residential mortgage loan files. A page with a recognizable form takes that form's label even if a fax header is present."
+If `classify_instructions` was given in module 00, show it and confirm it instead of writing new ones. Otherwise, write `classify_instructions` as one or two sentences of corpus context, such as "Pages come from residential mortgage loan files. A page with a recognizable form takes that form's label even if a fax header is present."
 
 Record them in `extraction.json`, with the schemas still to come:
 
@@ -65,6 +67,7 @@ SELECT doc_type, count(*) AS segments, round(avg(class_confidence), 2) AS avg_co
 FROM <catalog>.<schema>.<prefix>_segments GROUP BY doc_type ORDER BY segments DESC;
 ```
 
+- If `document_types` were given, every given type is in `extraction.json` as given, or its change is in `factory_overrides`.
 - Every type the user needs appears, and `other` holds only pages without fields the user needs. Open two or three `other` segments to check.
 - For packets, spot-check one file: `SELECT segment_id, doc_type, page_ids FROM <prefix>_segments WHERE path = '<path>' ORDER BY segment_id` should match the document boundaries you see.
 - If more than about 10% of segments are low confidence, sharpen the descriptions of the types they're confused between, then rerun with `full_refresh=true` (module 03, step 4). That re-bills classification and extraction, so confirm first.

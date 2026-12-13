@@ -20,8 +20,8 @@ If it reports `found` with `inputs`, the user already gave those answers: show t
 Ask once, listing every input from the SKILL.md Inputs table with its proposed default. If `forge` started this skill, the user may already have given some of them: confirm those instead of asking again.
 
 In the same question, ask whether they already have an extraction schema: the fields to pull from each kind of document, with their types. Any format works, such as an `ai_extract` schema, a JSON Schema, a Pydantic model, a table definition, or a list of fields and types.
-- **They have one:** ask for it now. Save it as given, as `<workdir>/provided_schema.<ext>` (`.json`, `.py`, `.sql`, or `.md` for pasted text), and record `"provided_schema": "provided_schema.<ext>"`. Module 03 checks it and converts it, so don't copy it into `document_types` here.
-- **They don't:** ask which fields they need, from which kinds of documents, in their words. Module 03 walks them through building the schema from that list and a few of their parsed documents.
+- **They have one:** ask for it now. Save it as given, as `<workdir>/provided_schema.<ext>` (`.json`, `.csv`, `.yaml`, `.yml`, `.py`, `.sql`, or `.md` for pasted text), and record `"provided_schema": "provided_schema.<ext>"`. Module 03 checks it and converts it, so don't copy it into `document_types` here.
+- **They don't:** ask which fields they need, from which kinds of documents, in their words (a given `fields_needed` is that answer: confirm it). Module 03 walks them through building the schema from that list and a few of their parsed documents.
 
 In the same question, ask whether they want the review app. It has no default, so wait for a yes or a no:
 
@@ -34,12 +34,12 @@ Derive the following and show them back to the user:
 
 ```
 catalog, schema     = <target_schema>                  # default: from volume_path
-prefix              = <volume name, snake_case>        # tables: <prefix>_parsed, <prefix>_<type>, ...
+prefix              = <given prefix, else volume name, snake_case>  # tables: <prefix>_parsed, <prefix>_<type>, ...
 name                = <≤40 chars, [a-z0-9-]>           # bundle and job: <name>-extract
 review.app_name     = <name>-review                    # review app only: ≤26 chars, [a-z0-9-], starting with a letter
 ```
 
-With the review app, `schema` and `prefix` must be lowercase letters, digits, and `_`, because the review queue's Postgres names come from them. If the target schema's name has other characters, propose another schema.
+A given `prefix` is used instead of the derived one, with the same rule: lowercase letters, digits, and `_`. With the review app, `schema` and `prefix` must be lowercase letters, digits, and `_`, because the review queue's Postgres names come from them. If the target schema's name has other characters, propose another schema.
 
 ## 2. Tooling and base skills
 
@@ -104,6 +104,8 @@ Check with `databricks grants get-effective schema <catalog>.<schema> --profile 
 3. If none has them, propose a new schema, `<catalog>.<prefix>_extraction`. Only when `databricks grants get-effective catalog <catalog> --profile <profile>` shows `USE CATALOG` and `CREATE SCHEMA`, and only after the user confirms that name, create it: `databricks schemas create <prefix>_extraction <catalog> --profile <profile>`.
 4. If nothing works, list the privileges to ask an admin for, on the volume's schema or on a schema the user picks, and stop.
 
+**Before reusing a prefix:** if `<catalog>.<schema>.<prefix>_parsed` already exists (`databricks tables get <catalog>.<schema>.<prefix>_parsed --profile <profile>` succeeds) and `<workdir>` has no `extraction.json`, another build owns those tables. Say so, and propose another `name` and `prefix` before going on; reuse them only if the user confirms that build is theirs to replace.
+
 Record the chosen schema as `catalog` and `schema`, show the derived values from step 1 again, and rerun the check. The documents stay where they are: the job still reads them from `volume_path`, so the volume's own privileges don't change. With the review app, the new schema's name must also be lowercase letters, digits, and `_`.
 
 ## 5. Cost go-ahead
@@ -148,4 +150,5 @@ With the review app, also write `"review": {"app_name": "<name>-review", "review
 - The user answered the review app question, and `review_app` is `true` or `false`. With `true`, `review.reviewers` names who reviews.
 - `check_base_skills.py` exits 0.
 - The user can create tables in the target schema: the volume's, or one they chose in step 4.
+- No other build's `<prefix>_parsed` is reused without the user's confirmation.
 - The user confirmed the layout and approved the cost summary, and `extraction.json` exists.

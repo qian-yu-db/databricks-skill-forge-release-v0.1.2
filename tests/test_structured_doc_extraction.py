@@ -513,7 +513,7 @@ def test_preflight_uses_the_sidecar():
     ucs = yaml.safe_load((SKILLS_DIR / SKILL / "ucs.yaml").read_text())
     pre = next(m for m in ucs["modules"] if m["id"] == "00-preflight")
     assert "scripts/factory_inputs.py" in pre["scripts"]
-    assert ucs["version"] == "0.4.0"
+    assert ucs["version"] == "0.5.0"
     assert "factory_overrides" in (SKILLS_DIR / SKILL / "SKILL.md").read_text()  # kept on resume
 
 
@@ -566,3 +566,28 @@ def test_packet_segment_documents_always_carry_error_status():
     status = expr[expr.index("'error_status', "):]
     assert status.startswith("'error_status', coalesce(CAST(filter(try_cast(parsed:error_status AS ARRAY<VARIANT>), ")
     assert "AS VARIANT), parse_json('null'))" in status
+
+
+def test_handoff_inputs_are_declared_and_used():
+    ucs = yaml.safe_load((SKILLS_DIR / SKILL / "ucs.yaml").read_text())
+    assert {"classify_instructions", "prefix", "fields_needed"} <= set(ucs["inputs"]["optional"])
+    mods = {m: (SKILLS_DIR / SKILL / "modules" / m).read_text() for m in ("00-preflight.md", "02-classify.md", "03-extract.md")}
+    assert "`prefix`" in mods["00-preflight.md"] and "given" in mods["00-preflight.md"]
+    assert "classify_instructions" in mods["02-classify.md"] and "fields_needed" in mods["03-extract.md"]
+
+
+def test_sidecar_reader_passes_handoff_inputs(tmp_path):
+    (tmp_path / "factory-inputs.json").write_text(json.dumps({"skill": SKILL, "inputs": {
+        "classify_instructions": "Mortgage files.", "prefix": "loan_packets", "fields_needed": "Borrower name"}}))
+    out = load_script(SKILL, "factory_inputs").read_factory_inputs(tmp_path, SKILLS_DIR / SKILL)
+    assert set(out["inputs"]) == {"classify_instructions", "prefix", "fields_needed"} and out["ignored"] == []
+
+
+def test_modules_confirm_given_values_and_guard_prefix():
+    def m(name):
+        return (SKILLS_DIR / SKILL / "modules" / name).read_text()
+    assert "were given" in m("02-classify.md") and "factory_overrides" in m("02-classify.md")
+    assert "without `pages`" in m("02-classify.md")
+    assert "given `mode`" in m("03-extract.md")
+    pre = m("00-preflight.md")
+    assert "<prefix>_parsed` already exists" in pre and ".csv" in pre
