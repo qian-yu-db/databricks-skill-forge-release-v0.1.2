@@ -54,6 +54,9 @@ Collect these together in one question during module 00. `volume_path` is requir
 | `layout` | proposed in module 00 | `single_type`, `one_per_file`, or `packet` (see Decision points) |
 | `document_types` | proposed in modules 02–03 | Per type: `description`, `schema`, optional `instructions`, `pages`, `mode` |
 | `provided_schema` | none: module 03 builds the schema with the user | A schema the user already has, in any format, saved in `<workdir>`; module 03 converts it |
+| `prefix` | derived from the volume name | Table prefix: lowercase letters, digits, and `_`; tables are `<prefix>_parsed`, `<prefix>_<type>`, ... |
+| `classify_instructions` | written in module 02 | One or two sentences of corpus context for `ai_classify` |
+| `fields_needed` | asked in module 00 | The fields the user needs, in their words; module 03 starts the schema from them |
 | `split_pages` | off | Each folder holds the single-page files of one document |
 | `review_threshold` | 0.8 | Values with lower confidence go to the review queue |
 | `ground_truth` | none | JSON Lines of labeled documents, for module 05 |

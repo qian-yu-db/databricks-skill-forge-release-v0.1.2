@@ -21,7 +21,7 @@ Ask once, listing every input from the SKILL.md Inputs table with its proposed d
 
 In the same question, ask whether they already have an extraction schema: the fields to pull from each kind of document, with their types. Any format works, such as an `ai_extract` schema, a JSON Schema, a Pydantic model, a table definition, or a list of fields and types.
 - **They have one:** ask for it now. Save it as given, as `<workdir>/provided_schema.<ext>` (`.json`, `.py`, `.sql`, or `.md` for pasted text), and record `"provided_schema": "provided_schema.<ext>"`. Module 03 checks it and converts it, so don't copy it into `document_types` here.
-- **They don't:** ask which fields they need, from which kinds of documents, in their words. Module 03 walks them through building the schema from that list and a few of their parsed documents.
+- **They don't:** ask which fields they need, from which kinds of documents, in their words (a given `fields_needed` is that answer: confirm it). Module 03 walks them through building the schema from that list and a few of their parsed documents.
 
 In the same question, ask whether they want the review app. It has no default, so wait for a yes or a no:
 
@@ -34,12 +34,12 @@ Derive the following and show them back to the user:
 
 ```
 catalog, schema     = <target_schema>                  # default: from volume_path
-prefix              = <volume name, snake_case>        # tables: <prefix>_parsed, <prefix>_<type>, ...
+prefix              = <given prefix, else volume name, snake_case>  # tables: <prefix>_parsed, <prefix>_<type>, ...
 name                = <≤40 chars, [a-z0-9-]>           # bundle and job: <name>-extract
 review.app_name     = <name>-review                    # review app only: ≤26 chars, [a-z0-9-], starting with a letter
 ```
 
-With the review app, `schema` and `prefix` must be lowercase letters, digits, and `_`, because the review queue's Postgres names come from them. If the target schema's name has other characters, propose another schema.
+A given `prefix` is used instead of the derived one, with the same rule: lowercase letters, digits, and `_`. With the review app, `schema` and `prefix` must be lowercase letters, digits, and `_`, because the review queue's Postgres names come from them. If the target schema's name has other characters, propose another schema.
 
 ## 2. Tooling and base skills
 

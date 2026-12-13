@@ -4,7 +4,7 @@ Design an `ai_extract` schema for each document type, then run classification an
 
 ## Inputs → outputs
 
-- **Inputs:** `document_types` (module 02), `<prefix>_parsed`, and the user's schema (`provided_schema`) or the fields they asked for.
+- **Inputs:** `document_types` (module 02), `<prefix>_parsed`, and the user's schema (`provided_schema`) or the fields they asked for (`fields_needed`, when it was given in module 00). For a type the provided schema doesn't cover, start from `fields_needed`.
 - **Outputs:** a `schema` (and optional `instructions`, `mode`) for each type in `extraction.json`; tables `<prefix>_segments`, `<prefix>_extracted` (raw `ai_extract` output per segment), and `<prefix>_fields` (one row per value).
 
 ## 1. Design the schemas

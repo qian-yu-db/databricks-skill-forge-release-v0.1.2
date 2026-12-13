@@ -33,7 +33,7 @@ Propose one document type for each kind the user needs fields from, and show the
 - **`other` is added for you.** Pages or documents that match no type (fax covers, separators, boilerplate, unlisted kinds) are labeled `other`, skipped for extraction, and listed in the review queue. Don't define it yourself.
 - **Packets only:** set `"pages": "multi"` on types whose documents span several pages (bank statements, tax returns, appraisals). Consecutive pages of a multi-page type become one sub-document. Every page of a `single` type is its own document, so two pay stubs in a row stay separate.
 
-Write `classify_instructions` as one or two sentences of corpus context, such as "Pages come from residential mortgage loan files. A page with a recognizable form takes that form's label even if a fax header is present."
+If `classify_instructions` was given in module 00, show it and confirm it instead of writing new ones. Otherwise, write `classify_instructions` as one or two sentences of corpus context, such as "Pages come from residential mortgage loan files. A page with a recognizable form takes that form's label even if a fax header is present."
 
 Record them in `extraction.json`, with the schemas still to come:
 
