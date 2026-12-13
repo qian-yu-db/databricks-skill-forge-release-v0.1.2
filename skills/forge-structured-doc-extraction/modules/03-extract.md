@@ -51,7 +51,7 @@ Record each approved schema as its type's `schema` in `document_types`, as in th
 }
 ```
 
-Optional per type: `"mode": "precision"`, for long documents or many fields (see the decision table).
+Optional per type: `"mode": "precision"`, for long documents or many fields (see the decision table). A given `mode` (from module 00) is used as given; show it with the type's schema for review.
 
 ## 2. Render and deploy
 
@@ -103,6 +103,7 @@ GROUP BY doc_type, field ORDER BY doc_type, empty DESC;
 ```
 
 - Each type has segments, and `errors` is 0, or every error is explained.
+- A given `mode` is in the type's entry in `extraction.json`, unless the user changed it (then it's in `factory_overrides`).
 - `citation_kind` is `bbox` (VARIANT input). `span` means text input, so module 06 can't run.
 - Fields that are empty in most documents either don't appear on that type, or need a better description. Open two documents where one is empty and check.
 

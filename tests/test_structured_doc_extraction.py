@@ -513,7 +513,7 @@ def test_preflight_uses_the_sidecar():
     ucs = yaml.safe_load((SKILLS_DIR / SKILL / "ucs.yaml").read_text())
     pre = next(m for m in ucs["modules"] if m["id"] == "00-preflight")
     assert "scripts/factory_inputs.py" in pre["scripts"]
-    assert ucs["version"] == "0.4.0"
+    assert ucs["version"] == "0.5.0"
     assert "factory_overrides" in (SKILLS_DIR / SKILL / "SKILL.md").read_text()  # kept on resume
 
 
@@ -581,3 +581,13 @@ def test_sidecar_reader_passes_handoff_inputs(tmp_path):
         "classify_instructions": "Mortgage files.", "prefix": "loan_packets", "fields_needed": "Borrower name"}}))
     out = load_script(SKILL, "factory_inputs").read_factory_inputs(tmp_path, SKILLS_DIR / SKILL)
     assert set(out["inputs"]) == {"classify_instructions", "prefix", "fields_needed"} and out["ignored"] == []
+
+
+def test_modules_confirm_given_values_and_guard_prefix():
+    def m(name):
+        return (SKILLS_DIR / SKILL / "modules" / name).read_text()
+    assert "were given" in m("02-classify.md") and "factory_overrides" in m("02-classify.md")
+    assert "without `pages`" in m("02-classify.md")
+    assert "given `mode`" in m("03-extract.md")
+    pre = m("00-preflight.md")
+    assert "<prefix>_parsed` already exists" in pre and ".csv" in pre
